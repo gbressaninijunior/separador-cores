@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Separador de cores têxtil</title>
+<meta name="claude:search" content="Ferramenta para separar as cores de um desenho para estamparia têxtil e serigrafia. A pessoa carrega uma imagem, escolhe quantas cores quer, junta ou corrige cores, marca a cor do tecido e baixa um fotolito em PNG para cada tela. Visual de mesa de luz com faixa azul índigo e destaque laranja. Tem um modo de meio-tom com as cores predominantes e um modo CMYK mais duas cores especiais para estamparia rotativa, com canais em tons de cinza. Também conhecido como separação de cores, quantização de cores ou gerador de fotolitos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: oficina de estamparia — direta, prática, calma.
+   IDEA: a mesa de luz onde o estampador confere os fotolitos de cada tela.
+   PICTURE: o próprio desenho separado, grande, sobre a mesa de luz com marcas de registro.
+   COLOUR and TYPE: índigo de tecido tingido + branco + laranja de tinta; Archivo + Inter.
+   LAYOUT: mesa de luz à esquerda, painel de controles à direita; paleta e fotolitos abaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111318);--ink:light-dark(#15171c,#eceef3);--soft:light-dark(#5b6170,#a3a9b8);--line:light-dark(#dfe2e8,#2a2e38);--card:light-dark(#f4f5f8,#1a1d24);--indigo:#25327a;--accent:#ff5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:26px;margin-bottom:6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--indigo);color:#fff;padding:22px max(5vw,16px)}
+header h1{font-size:clamp(28px,4vw,42px)}
+header p{margin:6px 0 0;color:#cdd3f2;max-width:70ch}
+</style>
+<header><div class="wrap"><h1>Separador de cores para estamparia</h1><p>Carregue o desenho, escolha quantas cores ele deve ter e baixe um fotolito por tela.</p></div></header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.stage{position:relative;background:light-dark(#eef0f4,#0b0c10);border-radius:16px;min-height:420px;display:flex;align-items:center;justify-content:center;padding:34px;
+ background-image:linear-gradient(45deg,var(--chk) 25%,transparent 25%,transparent 75%,var(--chk) 75%),linear-gradient(45deg,var(--chk) 25%,transparent 25%,transparent 75%,var(--chk) 75%);background-size:20px 20px;background-position:0 0,10px 10px;--chk:light-dark(#e3e6ec,#15171d)}
+.stage.drag{outline:3px dashed var(--accent);outline-offset:-10px}
+.stage canvas{max-width:100%;max-height:66vh;width:auto;height:auto;box-shadow:0 10px 30px rgba(0,0,0,.18);cursor:crosshair;image-rendering:auto}
+.reg{position:absolute;width:22px;height:22px;border:2px solid var(--soft);border-radius:50%}
+.reg::before,.reg::after{content:"";position:absolute;background:var(--soft)}
+.reg::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px}.reg::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px}
+.stage{padding-bottom:64px}.r1{top:8px;left:50%;margin-left:-11px}.r2{bottom:34px;left:50%;margin-left:-11px}.r3{left:8px;top:50%;margin-top:-11px}.r4{right:8px;top:50%;margin-top:-11px}
+.seg{position:absolute;top:12px;left:12px;display:flex;background:var(--bg);border-radius:10px;border:1px solid var(--line);overflow:hidden;z-index:2}
+.seg button{border:0;border-radius:0;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{position:absolute;bottom:12px;right:12px;left:12px;text-align:center;font-size:13px;color:var(--soft);pointer-events:none}
+.panel{display:grid;gap:18px;background:var(--card);border-radius:16px;padding:20px}
+.big{display:flex;align-items:baseline;gap:10px}
+.big b{font:700 clamp(48px,6vw,64px)/1 Archivo,sans-serif;color:var(--accent)}
+.big span{font-weight:600}
+.f label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.f output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.file{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#status{min-height:1.4em}
+.seg2{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg2 button{border:0;border-radius:0;font-size:14px;padding:0 8px}
+.seg2 button[aria-pressed=true]{background:var(--indigo);color:#fff}
+.sub{display:grid;gap:18px}.sub[hidden]{display:none}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.spot{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.sh{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}
+.nm{font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.pk[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.stage{min-height:300px;padding:30px 14px 64px}}
+</style>
+<section class="band"><div class="wrap work">
+ <div class="stage" id="stage">
+  <i class="reg r1"></i><i class="reg r2"></i><i class="reg r3"></i><i class="reg r4"></i>
+  <div class="seg" role="group" aria-label="Visualização"><button id="vSep" aria-pressed="true">Separado</button><button id="vOri" aria-pressed="false">Original</button></div>
+  <canvas id="view" width="10" height="10" aria-label="Prévia do desenho separado"></canvas>
+  <div class="hint" id="hint">Clique numa cor do desenho para destacá-la · arraste uma imagem para cá</div>
+ </div>
+ <div class="panel">
+  <div class="big"><b id="nTelas">0</b><span>telas de impressão</span></div>
+  <div class="muted" id="fabInfo"></div>
+  <div class="seg2" role="group" aria-label="Modo de separação"><button id="mFlat" aria-pressed="true">Chapadas</button><button id="mTone" aria-pressed="false">Meio-tom</button><button id="mCmyk" aria-pressed="false">CMYK + 2</button></div>
+  <label class="btn pri file" style="background:var(--accent);color:#fff;border-color:var(--accent)">Abrir desenho (PNG, JPG)<input type="file" id="file" accept="image/*"></label>
+  <div class="sub" id="flatCtl">
+  <div class="f"><label for="k">Número de cores <output id="kOut">6</output></label><input type="range" id="k" min="2" max="14" value="6"></div>
+  <div class="f" id="toneCtl" hidden><label for="mix">Mistura entre as cores <output id="mixOut">Média</output></label><input type="range" id="mix" min="0" max="100" value="40"><div class="muted">Menos mistura: cada tom usa só a tinta mais parecida. Mais mistura: as tintas se combinam para formar os tons intermediários.</div></div>
+  <div class="f" id="clnF"><label for="cln">Limpar pontinhos soltos <output id="clnOut">Leve</output></label><input type="range" id="cln" min="0" max="3" value="1"><div class="muted">Forte pode afinar linhas muito finas.</div></div>
+  </div>
+  <div class="sub" id="cmykCtl" hidden>
+  <div class="f"><label for="gcr">Geração de preto (GCR) <output id="gcrOut">70%</output></label><input type="range" id="gcr" min="0" max="100" value="70"><div class="muted">Quanto do cinza e das sombras vai para a tela de Preto em vez de misturar Ciano, Magenta e Amarelo.</div></div>
+  <label class="chk"><input type="checkbox" id="ko" checked> Tirar as cores especiais do CMYK</label>
+  <div class="f"><label for="til">Limite total de tinta <output id="tilOut">300%</output></label><input type="range" id="til" min="150" max="400" step="10" value="300"><div class="muted">Soma máxima das tintas num mesmo ponto. Acima disso, o Ciano, o Magenta e o Amarelo são reduzidos primeiro.</div></div>
+  <div class="spot" data-s="0"><div class="sh"><label class="sw" style="background:#e46aa0"><input type="color" value="#e46aa0" aria-label="Cor especial 1"></label><input class="nm" value="Especial 1" maxlength="30" aria-label="Nome da cor especial 1"><button class="pk" aria-pressed="false">Conta-gotas</button></div>
+   <div class="f"><label>Alcance da cor <output>25</output></label><input type="range" class="tol" min="5" max="60" value="25"></div></div>
+  <div class="spot" data-s="1"><div class="sh"><label class="sw" style="background:#f2b41b"><input type="color" value="#f2b41b" aria-label="Cor especial 2"></label><input class="nm" value="Especial 2" maxlength="30" aria-label="Nome da cor especial 2"><button class="pk" aria-pressed="false">Conta-gotas</button></div>
+   <div class="f"><label>Alcance da cor <output>25</output></label><input type="range" class="tol" min="5" max="60" value="25"></div></div>
+  <div class="muted">Alcance maior pega tons mais distantes da cor escolhida. Use o conta-gotas e clique no desenho.</div>
+  </div>
+  <div class="f"><label for="res">Resolução de trabalho</label><select id="res"><option value="1200">Rápida — até 1200 px</option><option value="2000" selected>Normal — até 2000 px</option><option value="3500">Alta — até 3500 px</option><option value="99999">Original (pode ficar lento)</option></select></div>
+  <div class="f"><label for="wcm">Largura final da estampa (cm)</label><input type="number" class="nm" id="wcm" min="1" max="500" step="0.1" value="32"><div class="muted" id="sizeInfo"></div></div>
+  <div class="muted" id="status" role="status"></div>
+ </div>
+</div></section>
+
+<style>
+.pal{display:grid;gap:8px;margin-top:16px}
+.row{display:grid;grid-template-columns:28px 48px 90px minmax(0,1fr) 64px auto 72px;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.row.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.sw{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);display:block;position:relative;overflow:hidden}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.hex{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.bar{height:10px;background:var(--card);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.pct{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fab[aria-pressed=true]{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.ord{font-weight:700;white-space:nowrap;text-align:right}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media(max-width:640px){.row{grid-template-columns:28px 48px minmax(0,1fr) auto;row-gap:6px}.bar{grid-column:2/4}.pct{grid-column:4}.ord{grid-column:3}.fab{grid-column:4;grid-row:1}}
+</style>
+<style>
+.rec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.recForm{display:grid;gap:10px;background:var(--card);border-radius:14px;padding:16px}
+.recList{display:grid;gap:8px;max-height:320px;overflow:auto}
+.recItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.recItem b{display:block;overflow-wrap:anywhere}.recItem span{font-size:13px;color:var(--soft)}
+@media(max-width:760px){.rec{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0" id="recSec"><div class="wrap">
+ <h2>Receitas salvas</h2>
+ <p class="muted">Guarde os ajustes desta separação (modo, cores, tintas especiais, GCR, limite, retícula e rapport) para aplicar em outro desenho. O desenho em si não é salvo.</p>
+ <div class="rec">
+  <form class="recForm" id="recForm"><label for="recNome" style="font-weight:600">Nome da receita</label><input class="nm" id="recNome" maxlength="60" placeholder="Ex.: Floral rotativa 6 cores" required><button class="pri" type="submit" id="recSave">Salvar receita</button><div class="muted" id="recMsg" role="status"></div></form>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Receitas da equipe</b><button type="button" id="recRef">Atualizar lista</button></div><div class="recList" id="recList" style="margin-top:10px"></div></div>
+ </div>
+ <p class="muted" style="margin-top:12px">Qualquer pessoa com o endereço do site vê e salva receitas; ninguém consegue apagar ou alterar as dos outros.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="chSec" hidden><div class="wrap">
+ <h2>Canais de impressão</h2>
+ <p class="muted">Desmarque um canal para ver a estampa sem ele. Clique no desenho para ler quanto de cada tinta cai naquele ponto.</p>
+ <div class="pal" id="chs"></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="palSec"><div class="wrap">
+ <h2>Paleta de cores</h2>
+ <p class="muted">Marque duas ou mais cores e clique em <b>Juntar</b> para virar uma tela só. Clique no quadrado para trocar a cor. Use <b>Tecido</b> na cor de fundo: ela não vira tela.</p>
+ <div class="tools"><button id="merge" class="pri" disabled>Juntar selecionadas</button><button id="undo" disabled>Desfazer</button></div>
+ <div class="pal" id="pal"></div>
+</div></section>
+
+<style>
+.films{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:16px}
+.film{background:var(--card);border-radius:14px;padding:12px;display:grid;gap:8px}
+.film canvas{width:100%;height:auto;background:#fff;border-radius:6px;border:1px solid var(--line)}
+.film.cor canvas{background-color:#eee;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%);background-size:14px 14px;background-position:0 0,7px 7px}
+.film h3{margin:0;font:700 18px Archivo,sans-serif;display:flex;align-items:center;gap:8px}
+.film h3 i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line)}
+.opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px}
+.opts label{display:flex;gap:8px;align-items:center;font-weight:500;min-height:44px}
+.opts input{width:20px;height:20px;accent-color:var(--accent)}
+.htbox{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;display:grid;gap:10px}.htbox[hidden]{display:none}
+.htbox .chk input{width:20px;height:20px;accent-color:var(--accent)}
+.htg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.htg label{display:grid;gap:4px;font-weight:600;font-size:14px}.htg label[hidden],.f[hidden]{display:none}
+.rbox{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.rbox canvas{display:block;width:100%;height:clamp(300px,55vh,560px)}
+.ropts{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:12px}.ropts>label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.ropts select,.ropts .nm{width:auto;min-width:150px}
+#rinfo{margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--card);font-weight:500}
+#rinfo.bad{box-shadow:inset 4px 0 0 var(--accent)}#rinfo.ok{box-shadow:inset 4px 0 0 #2f8a4a}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Fotolitos por tela</h2>
+ <p class="muted">Nas cores chapadas, a ordem sugerida vai da mais clara para a mais escura. No CMYK, cada canal sai em tons de cinza: preto é 100% de tinta e branco é sem tinta, pronto para a retícula ou gravação do cilindro.</p>
+ <div class="opts">
+  <label><input type="radio" name="fm" value="film" checked> Fotolito (preto no branco)</label>
+  <label><input type="radio" name="fm" value="cor"> Cor real (fundo transparente)</label>
+  <label><input type="checkbox" id="regm" checked> Marcas de registro</label>
+ </div>
+ <div id="htOpt" class="htbox" hidden>
+  <label class="chk"><input type="checkbox" id="ht"> Aplicar retícula de pontos (para quem não usa RIP)</label>
+  <div class="htg">
+   <label>Resolução de saída <select id="dpi"><option>254</option><option selected>300</option><option>360</option><option>600</option><option>720</option></select></label>
+   <label>Lineatura (LPI) <input type="number" class="nm" id="lpi" min="5" max="150" value="45"></label>
+   <label class="aT" hidden>Ângulo de todas as telas ° <input type="number" class="nm" id="angT" value="22.5" step="0.5"></label><label class="aC">Ciano ° <input type="number" class="nm" id="ang0" value="15"></label><label class="aC">Magenta ° <input type="number" class="nm" id="ang1" value="75"></label>
+   <label class="aC">Amarelo ° <input type="number" class="nm" id="ang2" value="0"></label><label class="aC">Preto ° <input type="number" class="nm" id="ang3" value="45"></label>
+   <label class="aC">Especial 1 ° <input type="number" class="nm" id="ang4" value="30"></label><label class="aC">Especial 2 ° <input type="number" class="nm" id="ang5" value="60"></label>
+  </div>
+  <div class="muted" id="htInfo"></div>
+ </div>
+ <div class="tools"><button id="zip" class="pri">Baixar todas as telas (.zip)</button><button id="prev">Baixar prévia montada</button></div>
+ <div class="muted" id="dlNote"></div>
+ <div class="films" id="films"></div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:12px}
+.how div{border-top:3px solid var(--indigo);padding-top:10px}
+.how b{display:block;font-family:Archivo,sans-serif;font-size:18px}
+footer{color:var(--soft);font-size:14px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Rapport no cilindro</h2>
+ <p class="muted">O desenho repetido como sai na rotativa. Confira se as emendas somem e se a altura fecha com o perímetro do cilindro.</p>
+ <div class="ropts">
+  <label>Tipo de repetição <select id="rtype"><option value="0">Reto</option><option value="1">Meio salto (half-drop)</option><option value="2">Meio salto horizontal (tijolo)</option></select></label>
+  <label>Perímetro do cilindro (cm) <input type="number" class="nm" id="rcyl" value="64" step="0.1" min="1" list="cyls"></label><datalist id="cyls"><option value="64"></option><option value="91.4"></option><option value="101.8"></option></datalist>
+  <label>Tamanho na tela <input type="range" id="rzoom" min="10" max="70" value="30" style="width:160px"></label>
+  <label class="chk"><input type="checkbox" id="rseam" checked> Mostrar emendas</label>
+ </div>
+ <div class="rbox"><canvas id="rap" aria-label="Prévia do rapport"></canvas></div>
+ <div id="rinfo"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Como usar</h2>
+ <div class="how">
+  <div><b>Abra o desenho</b>Prefira PNG em boa resolução. Desenhos com cores chapadas separam melhor que fotos.</div>
+  <div><b>Ajuste as cores</b>Aumente ou diminua o número até cada tinta virar uma cor só. Sombras de borda costumam virar cores extras: junte-as.</div>
+  <div><b>Marque o tecido</b>A cor de fundo é detectada sozinha. Confira o botão Tecido para não gastar uma tela à toa.</div>
+  <div><b>Baixe os fotolitos</b>Cada tela sai em PNG preto no branco, com marcas de registro para alinhar na mesa.</div>
+ </div>
+ <p style="margin-top:20px;max-width:70ch"><b>Modo Meio-tom:</b> o programa encontra as cores que mais aparecem no desenho e usa cada uma como tinta. Em vez de "tem tinta ou não tem", cada ponto recebe uma porcentagem de cada tinta, o que preserva degradês e sombras. Se faltar um tom escuro ou forte, aumente o número de cores. Use a retícula com o mesmo ângulo para todas as telas, que é uma prática comum nesse tipo de separação, e confirme numa prova.</p>
+ <p style="margin-top:12px;max-width:70ch"><b>Modo CMYK + 2 especiais (rotativa):</b> escolha as duas cores especiais com o conta-gotas ou o seletor. Onde o desenho tiver essas cores, a tinta vai só para a tela especial. O resto é dividido em Ciano, Magenta, Amarelo e Preto. O controle de GCR decide quanto das sombras vai para o Preto.</p>
+ <p class="muted" style="margin-top:12px">O desenho de flores que aparece ao abrir é só um exemplo. Tudo é processado no seu navegador; a imagem não é enviada a lugar nenhum.</p>
+</div></section>
+
+<script src="jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#view'),ctx=cv.getContext('2d',{willReadFrequently:true});
+let orig=null,name='desenho',src=null,W=0,H=0,lb=null,cnt=[],groups=[],gOf=[],hist=[],sel=new Set(),hi=-1,mode='sep',dl=null,timer=0;
+const setSt=t=>$('#status').textContent=t;
+const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+const unhex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const pct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+function lin(c){c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}
+function toLab(r,g,b){const R=lin(r),G=lin(g),B=lin(b);const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+ const x=f((.4124*R+.3576*G+.1805*B)/.95047),y=f(.2126*R+.7152*G+.0722*B),z=f((.0193*R+.1192*G+.9505*B)/1.08883);return[116*y-16,500*(x-y),200*(y-z)]}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function setImage(im,n){orig=im;name=(n||'desenho').replace(/\.[^.]+$/,'').replace(/[^\p{L}\d _-]/gu,'').trim()||'desenho';scale();process()}
+function scale(){const m=+$('#res').value,w=orig.width,h=orig.height,s=Math.min(1,m/Math.max(w,h));W=Math.max(1,Math.round(w*s));H=Math.max(1,Math.round(h*s));
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(orig,0,0,W,H);src=x.getImageData(0,0,W,H)}
+
+function process(){if(!src)return;setSt('Separando as cores…');clearTimeout(timer);timer=setTimeout(sm==='cmyk'?runCmyk:run,90)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const INK=[['Ciano',[0,160,227]],['Magenta',[228,0,124]],['Amarelo',[255,236,0]],['Preto',[35,31,32]]];
+let sm='flat',ch=[],chAvg=[0,0,0,0,0,0],show=[1,1,1,1,1,1],pick=-1;
+const spots=[...document.querySelectorAll('.spot')].map(el=>({el,c:unhex(el.querySelector('input[type=color]').value),name:el.querySelector('.nm').value,tol:+el.querySelector('.tol').value}));
+const inks=()=>[...INK.map(x=>x[1]),...spots.map(s=>s.c)];
+const chName=j=>j<4?INK[j][0]:(spots[j-4].name.trim()||'Especial '+(j-3));
+function runCmyk(){const t0=performance.now(),d=src.data,n=W*H,gcr=$('#gcr').value/100,ko=$('#ko').checked,lim=tilV;
+ ch=Array.from({length:6},()=>new Uint8Array(n));const sum=new Float64Array(6);let op=0,cut=0,mx=0;
+ const SL=spots.map(s=>toLab(...s.c)),LC=new Float32Array(262144*3),has=new Uint8Array(262144),s=[0,0];
+ for(let p=0,i=0;p<n;p++,i+=4){if(d[i+3]<128)continue;op++;const r=d[i],g=d[i+1],b=d[i+2],key=(r>>2)<<12|(g>>2)<<6|b>>2;
+  if(!has[key]){LC.set(toLab(r,g,b),key*3);has[key]=1}
+  for(let j=0;j<2;j++){const q=SL[j],e=Math.hypot(LC[key*3]-q[0],LC[key*3+1]-q[1],LC[key*3+2]-q[2]),t=spots[j].tol;s[j]=Math.min(1,Math.max(0,(t-e)/(t*.5)))}
+  let st=s[0]+s[1];if(st>1){s[0]/=st;s[1]/=st;st=1}
+  const c0=1-r/255,m0=1-g/255,y0=1-b/255,k=Math.min(c0,m0,y0)*gcr,dv=1-k,f=ko?1-st:1;
+  const v=dv<1e-3?[0,0,0,k]:[(c0-k)/dv,(m0-k)/dv,(y0-k)/dv,k],a=[v[0]*f,v[1]*f,v[2]*f,v[3]*f,s[0],s[1]];
+  let tot=a[0]+a[1]+a[2]+a[3]+a[4]+a[5];
+  if(tot>lim+1e-4){const cmy=a[0]+a[1]+a[2],oth=tot-cmy;if(oth<lim&&cmy>0){const r=(lim-oth)/cmy;a[0]*=r;a[1]*=r;a[2]*=r}else{const r=lim/tot;for(let j=0;j<6;j++)a[j]*=r}cut++;tot=lim}
+  if(tot>mx)mx=tot;
+  for(let j=0;j<6;j++){const x=Math.round(a[j]*255);ch[j][p]=x;sum[j]+=x}}
+ chAvg=[...sum].map(x=>op?x/op/255:0);renderAll();
+ setSt(`Pronto em ${((performance.now()-t0)/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} s · maior carga de tinta ${Math.round(mx*100)}%`+(cut?` · o limite ajustou ${pct(cut/op)} da área`:''))}
+let tilV=3;$('#til').oninput=e=>{const v=+e.target.value;$('#tilOut').textContent=v>=400?'Sem limite':v+'%';tilV=v>=400?99:v/100;process()};
+const THR=(()=>{const N=96,a=new Float32Array(N*N);for(let i=0;i<N;i++)for(let j=0;j<N;j++)a[i*N+j]=(Math.cos(2*Math.PI*(i+.5)/N)+Math.cos(2*Math.PI*(j+.5)/N))/2;a.sort();
+ const t=new Float32Array(256);for(let v=0;v<256;v++){const k=Math.round(v/255*a.length);t[v]=k<=0?9:k>=a.length?-9:a[a.length-k]}return t})();
+const MAXPX=50e6,useHt=()=>sm!=='flat'&&$('#ht').checked;
+function htP(){const dpi=+$('#dpi').value,lpi=Math.max(5,+$('#lpi').value||45),wcm=Math.max(1,+$('#wcm').value||32),w=Math.round(wcm/2.54*dpi),s=w/W;return{w,h:Math.round(H*s),s,cell:dpi/lpi,dpi,lpi}}
+function htFill(L,P,ox,oy,w,h,o,fm){const an=L.ang()*Math.PI/180,ca=Math.cos(an)/P.cell,sa=Math.sin(an)/P.cell,T=2*Math.PI,c=L.c,A=L.a;
+ for(let Y=0;Y<h;Y++){const gy=oy+Y,fy=Math.max(0,Math.min(H-1.001,(gy+.5)/P.s-.5)),y0=fy|0,ty=fy-y0,r0=y0*W,r1=Math.min(H-1,y0+1)*W;
+  for(let X=0;X<w;X++){const gx=ox+X,fx=Math.max(0,Math.min(W-1.001,(gx+.5)/P.s-.5)),x0=fx|0,tx=fx-x0,x1=Math.min(W-1,x0+1);
+   const v=Math.round((A[r0+x0]*(1-tx)+A[r0+x1]*tx)*(1-ty)+(A[r1+x0]*(1-tx)+A[r1+x1]*tx)*ty),i=(Y*w+X)*4;let on;
+   if(v===0)on=false;else if(v===255)on=true;else{const u=gx*ca+gy*sa,q=gy*ca-gx*sa;on=(Math.cos(T*u)+Math.cos(T*q))/2>=THR[v]}
+   if(fm==='film'){const g=on?0:255;o[i]=o[i+1]=o[i+2]=g;o[i+3]=255}else{o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2];o[i+3]=on?255:0}}}}
+function updSize(){if(!W)return;const wcm=Math.max(1,+$('#wcm').value||32),hcm=wcm*H/W,f=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+ $('#sizeInfo').textContent=`Altura: ${f(hcm)} cm · imagem de trabalho com ${Math.round(W/(wcm/2.54))} DPI`;
+ const P=htP();$('#htInfo').textContent=`Arquivo final de cada tela: ${P.w}×${P.h} px a ${P.dpi} DPI · ${P.lpi} LPI · cada ponto ocupa ${f(P.cell)} px`+(P.w*P.h>MAXPX?' — grande demais para o navegador: reduza a resolução ou a largura.':P.cell<4?' — pontos muito pequenos: aumente a resolução ou reduza a lineatura.':'');
+ const cyl=+$('#rcyl').value||64,n=cyl/hcm,ri=$('#rinfo'),nr=Math.max(1,Math.round(n));
+ if(Math.abs(n-nr)<.01){ri.className='ok';ri.textContent=`Fecha certinho: ${nr} repetição(ões) da altura de ${f(hcm)} cm por volta do cilindro de ${f(cyl)} cm.`}
+ else{ri.className='bad';ri.textContent=`Não fecha: a altura de ${f(hcm)} cm cabe ${f(n)} vezes no cilindro de ${f(cyl)} cm. Para fechar com ${nr} repetição(ões), a estampa deveria ter ${f(cyl/nr)} cm de altura (largura de ${f(cyl/nr*W/H)} cm, mantendo a proporção).`}}
+const rc=$('#rap'),rcx=rc.getContext('2d');
+function drawRap(){if(!W)return;let s=cv;if(mode!=='sep'||hi>=0){s=document.createElement('canvas');paint(s,s.getContext('2d'),'sep',-1)}
+ const dpr=window.devicePixelRatio||1,cw=rc.clientWidth,chh=rc.clientHeight;if(!cw)return;rc.width=cw*dpr;rc.height=chh*dpr;rcx.setTransform(dpr,0,0,dpr,0,0);
+ rcx.fillStyle='#fff';rcx.fillRect(0,0,cw,chh);const tw=Math.max(20,cw*$('#rzoom').value/100),th=tw*H/W,t=+$('#rtype').value,seam=$('#rseam').checked;
+ rcx.imageSmoothingQuality='high';rcx.setLineDash([6,5]);rcx.strokeStyle='#ff5a1f';rcx.lineWidth=1.5;
+ for(let i=-1;i<=Math.ceil(cw/tw)+1;i++)for(let j=-2;j<=Math.ceil(chh/th)+1;j++){const x=i*tw+(t===2&&j%2?tw/2:0),y=j*th+(t===1&&i%2?th/2:0);rcx.drawImage(s,x,y,tw,th);if(seam)rcx.strokeRect(x,y,tw,th)}}
+new ResizeObserver(()=>drawRap()).observe(rc);
+['rtype','rzoom','rseam'].forEach(id=>$('#'+id).addEventListener('input',drawRap));
+['wcm','rcyl'].forEach(id=>$('#'+id).addEventListener('input',()=>{updSize();if(useHt())renderFilms()}));
+['dpi','lpi','ang0','ang1','ang2','ang3','ang4','ang5'].forEach(id=>$('#'+id).addEventListener('input',()=>{updSize();if(useHt())renderFilms()}));
+$('#ht').onchange=renderFilms;
+function renderChs(){$('#chs').innerHTML=inks().map((c,j)=>`<div class="row crow" data-c="${j}" style="grid-template-columns:28px 48px minmax(0,1fr) minmax(0,1.4fr) 64px">
+  <input type="checkbox" aria-label="Mostrar ${esc(chName(j))}" ${show[j]?'checked':''}><span class="sw" style="background:${hex(c)}"></span>
+  <span class="hex">${esc(chName(j))}</span><span class="bar"><i style="width:${chAvg[j]*100}%"></i></span><span class="pct">${pct(chAvg[j])}</span></div>`).join('');
+ $('#nTelas').textContent=chAvg.filter(x=>x>0).length;$('#fabInfo').textContent='4 cores de processo (CMYK) + 2 especiais. A porcentagem é a cobertura média de tinta.'}
+$('#chs').addEventListener('change',e=>{const r=e.target.closest('.crow');if(!r)return;show[+r.dataset.c]=e.target.checked?1:0;renderView()});
+function layers(){if(sm==='tone')return screens().map((g,j)=>({a:tch[g.i],ang:()=>+$('#angT').value||0,nm:`Tela ${j+1}`,c:g.c,sub:`${hex(g.c).toUpperCase()} · cobertura média ${pct(tAvg[g.i]||0)}`,v:p=>tch[g.i][p],f:`tela ${j+1} ${hex(g.c).slice(1)}`}));
+ if(sm==='cmyk')return inks().map((c,j)=>({j,a:ch[j],ang:()=>+$('#ang'+j).value||0,nm:chName(j),c,sub:`Cobertura média ${pct(chAvg[j])}`,v:p=>ch[j][p],f:`${j+1} ${chName(j)}`}));
+ const all=alive(),tot=all.reduce((s,g)=>s+g.n,0)||1;
+ return screens().map((g,j)=>({nm:`Tela ${j+1}`,c:g.c,sub:`${hex(g.c).toUpperCase()} · ${pct(g.n/tot)} da área`,v:p=>{const l=lb[p];return l!==255&&gOf[l]===g.i?255:0},f:`tela ${j+1} ${hex(g.c).slice(1)}`}))}
+const fname=s=>s.replace(/[^\p{L}\d _-]/gu,'').trim();
+const setSM=m=>{sm=m;[['mFlat','flat'],['mTone','tone'],['mCmyk','cmyk']].forEach(([id,v])=>$('#'+id).setAttribute('aria-pressed',m===v));const ck=m==='cmyk';
+ $('#flatCtl').hidden=ck;$('#cmykCtl').hidden=!ck;$('#toneCtl').hidden=m!=='tone';$('#clnF').hidden=m!=='flat';$('#htOpt').hidden=m==='flat';$('#palSec').hidden=ck;$('#chSec').hidden=!ck;
+ document.querySelectorAll('.aC').forEach(e=>e.hidden=!ck);document.querySelectorAll('.aT').forEach(e=>e.hidden=m!=='tone');hi=-1;setPick(-1);resetHint();process()};
+function setPick(j){pick=j;spots.forEach((s,i)=>s.el.querySelector('.pk').setAttribute('aria-pressed',i===j));if(j>=0)$('#hint').textContent=`Clique no desenho na cor da ${spots[j].name||'Especial '+(j+1)}`}
+function setSpot(j,c){const s=spots[j];s.c=c;s.el.querySelector('.sw').style.background=hex(c);s.el.querySelector('input[type=color]').value=hex(c);process()}
+let tch=[],tAvg=[],toneW=[255,255,255],mt=0;
+const GAM=new Uint8Array(4096).map((_,i)=>{const c=i/4095;return Math.round(255*(c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055))});
+function computeTone(){tch=[];tAvg=[];const d=src.data,n=W*H,ink=screens(),m=ink.length,fb=alive().find(g=>g.fab);toneW=fb?fb.c:[255,255,255];if(!m)return;
+ const Wl=toneW.map(lin),A=ink.map(g=>g.c.map((v,q)=>lin(v)-Wl[q])),AN=A.map(a=>a[0]*a[0]+a[1]*a[1]+a[2]*a[2]),IL=ink.map(g=>toLab(...g.c)),mu=$('#mix').value/100,lam=.004+(1-mu)**2*.8;
+ const cache=new Float32Array(262144*m),has=new Uint8Array(262144),out=ink.map(()=>new Uint8Array(n)),sum=new Float64Array(m),t=new Float64Array(m),pen=new Float64Array(m);let op=0;
+ for(let p=0,i=0;p<n;p++,i+=4){if(d[i+3]<128)continue;op++;const key=(d[i]>>2)<<12|(d[i+1]>>2)<<6|d[i+2]>>2;
+  if(!has[key]){has[key]=1;const b=[lin(d[i])-Wl[0],lin(d[i+1])-Wl[1],lin(d[i+2])-Wl[2]],PL=toLab(d[i],d[i+1],d[i+2]);t.fill(0);let best=-1,be=1e9,bt=0;
+   for(let j=0;j<m;j++){const e=Math.hypot(PL[0]-IL[j][0],PL[1]-IL[j][1],PL[2]-IL[j][2])/100;pen[j]=lam*e*e;if(AN[j]<1e-9)continue;
+    const a=A[j],tj=Math.max(0,Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/AN[j])),er=(a[0]*tj-b[0])**2+(a[1]*tj-b[1])**2+(a[2]*tj-b[2])**2+pen[j]*tj;if(er<be){be=er;best=j;bt=tj}}
+   let r0=-b[0],r1=-b[1],r2=-b[2],S=0;if(best>=0){t[best]=bt;S=bt;r0+=bt*A[best][0];r1+=bt*A[best][1];r2+=bt*A[best][2]}
+   for(let sw=0;sw<40;sw++){let chg=0;for(let j=0;j<m;j++){if(AN[j]<1e-9)continue;const a=A[j],g=2*(a[0]*r0+a[1]*r1+a[2]*r2)+pen[j];
+     let nt=Math.max(0,Math.min(1-(S-t[j]),t[j]-g/(2*AN[j])));const dl=nt-t[j];if(dl){t[j]=nt;S+=dl;r0+=dl*a[0];r1+=dl*a[1];r2+=dl*a[2];chg+=Math.abs(dl)}}if(chg<2e-4)break}
+   for(let j=0;j<m;j++)cache[key*m+j]=t[j]}
+  for(let j=0;j<m;j++){const v=Math.round(cache[key*m+j]*255);out[j][p]=v;sum[j]+=v}}
+ ink.forEach((g,j)=>{tch[g.i]=out[j];tAvg[g.i]=op?sum[j]/op/255:0})}
+$('#mix').oninput=e=>{const v=+e.target.value;$('#mixOut').textContent=v<25?'Pouca':v<65?'Média':'Muita';if(sm!=='tone')return;setSt('Recalculando os meios-tons…');clearTimeout(mt);mt=setTimeout(()=>{renderAll();setSt('Meios-tons recalculados.')},120)};
+$('#mTone').onclick=()=>setSM('tone');
+$('#mFlat').onclick=()=>setSM('flat');$('#mCmyk').onclick=()=>setSM('cmyk');
+$('#gcr').oninput=e=>{$('#gcrOut').textContent=e.target.value+'%';process()};$('#ko').onchange=process;
+$('#cmykCtl').addEventListener('input',e=>{const el=e.target.closest('.spot');if(!el)return;const j=+el.dataset.s,s=spots[j];
+ if(e.target.type==='color')setSpot(j,unhex(e.target.value));
+ else if(e.target.classList.contains('tol')){s.tol=+e.target.value;el.querySelector('output').textContent=e.target.value;process()}
+ else if(e.target.classList.contains('nm')){s.name=e.target.value;renderChs();renderFilms()}});
+$('#cmykCtl').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;const j=+b.closest('.spot').dataset.s;setPick(pick===j?-1:j);if(pick<0)resetHint()});
+function resetHint(){$('#hint').textContent=sm==='tone'?'Clique no desenho para destacar uma tela e ler as tintas daquele ponto · arraste uma imagem para cá':sm==='flat'?'Clique numa cor do desenho para destacá-la · arraste uma imagem para cá':'Clique no desenho para ler as tintas daquele ponto · arraste uma imagem para cá'}
+function run(){
+ const t0=performance.now(),k=+$('#k').value,d=src.data,n=W*H,R=rng(7);
+ const M=Math.min(30000,n),pts=new Float32Array(M*3);let m=0;
+ for(let tries=0;m<M&&tries<M*4;tries++){const i=Math.floor(R()*n)*4;if(d[i+3]<128)continue;pts.set(toLab(d[i],d[i+1],d[i+2]),m*3);m++}
+ if(!m){setSt('A imagem está toda transparente.');return}
+ const C=new Float32Array(k*3),dist=(i,j)=>{const a=pts[i]-C[j],b=pts[i+1]-C[j+1],c=pts[i+2]-C[j+2];return a*a+b*b+c*c};
+ let r=Math.floor(R()*m);C.set(pts.subarray(r*3,r*3+3),0);const dd=new Float32Array(m).fill(1e30);
+ for(let j=1;j<k;j++){let s=0;for(let i=0;i<m;i++){const v=dist(i*3,(j-1)*3);if(v<dd[i])dd[i]=v;s+=dd[i]}
+  let t=R()*s,i=0;for(;i<m-1;i++){t-=dd[i];if(t<=0)break}C.set(pts.subarray(i*3,i*3+3),j*3)}
+ for(let it=0;it<20;it++){const S=new Float64Array(k*3),N=new Uint32Array(k);
+  for(let i=0;i<m;i++){let b=0,bv=1e30;for(let j=0;j<k;j++){const v=dist(i*3,j*3);if(v<bv){bv=v;b=j}}N[b]++;S[b*3]+=pts[i*3];S[b*3+1]+=pts[i*3+1];S[b*3+2]+=pts[i*3+2]}
+  let mv=0;for(let j=0;j<k;j++){if(N[j]){for(let q=0;q<3;q++){const v=S[j*3+q]/N[j];mv+=Math.abs(v-C[j*3+q]);C[j*3+q]=v}}else{const p=Math.floor(R()*m);C.set(pts.subarray(p*3,p*3+3),j*3);mv+=99}}
+  if(mv<.3)break}
+ const cache=new Int16Array(262144).fill(-1);lb=new Uint8Array(n);
+ for(let p=0,i=0;p<n;p++,i+=4){if(d[i+3]<128){lb[p]=255;continue}const key=(d[i]>>2)<<12|(d[i+1]>>2)<<6|d[i+2]>>2;let b=cache[key];
+  if(b<0){const L=toLab(d[i],d[i+1],d[i+2]);let bv=1e30;for(let j=0;j<k;j++){const a=L[0]-C[j*3],e=L[1]-C[j*3+1],f=L[2]-C[j*3+2],v=a*a+e*e+f*f;if(v<bv){bv=v;b=j}}cache[key]=b}lb[p]=b}
+ const lv=+$('#cln').value;if(lv)clean(lv>=2?3:2,lv===3?2:1);
+ const S=new Float64Array(k*3);cnt=new Array(k).fill(0);
+ for(let p=0,i=0;p<n;p++,i+=4){const l=lb[p];if(l===255)continue;cnt[l]++;S[l*3]+=d[i];S[l*3+1]+=d[i+1];S[l*3+2]+=d[i+2]}
+ groups=cnt.map((c,j)=>({c:c?[0,1,2].map(q=>Math.round(S[j*3+q]/c)):[0,0,0],fab:false,dead:!c}));gOf=groups.map((_,j)=>j);
+ const bc=new Array(k).fill(0);let bt=0;const edge=p=>{const l=lb[p];if(l!==255){bc[l]++;bt++}};
+ for(let x=0;x<W;x++){edge(x);edge((H-1)*W+x)}for(let y=0;y<H;y++){edge(y*W);edge(y*W+W-1)}
+ const top=bc.indexOf(Math.max(...bc));if(bt&&bc[top]/bt>.55)groups[top].fab=true;
+ hist=[];sel.clear();hi=-1;renderAll();setSt(`Pronto em ${((performance.now()-t0)/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} s · ${W}×${H} px`)}
+
+function clean(th,iters){const cn=new Uint16Array(256);for(let it=0;it<iters;it++){const o=new Uint8Array(lb);
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x,me=lb[p];if(me===255)continue;let same=0,best=me,bv=0;const ls=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const l=lb[p+dy*W+dx];if(l===me){same++;continue}if(l===255)continue;if(!cn[l])ls.push(l);cn[l]++;if(cn[l]>bv){bv=cn[l];best=l}}
+  for(const l of ls)cn[l]=0;if(same<th&&bv>=3)o[p]=best}lb=o}}
+
+const alive=()=>groups.map((g,i)=>({...g,i,n:gOf.reduce((s,gg,c)=>gg===i?s+cnt[c]:s,0),L:toLab(...g.c)[0]})).filter(g=>!g.dead&&g.n>0);
+const screens=()=>alive().filter(g=>!g.fab).sort((a,b)=>b.L-a.L);
+
+function renderView(){paint(cv,ctx,mode,hi);drawRap();updSize()}
+function paint(cv,ctx,mode,hi){cv.width=W;cv.height=H;if(mode==='ori'){ctx.putImageData(src,0,0);return}
+ if(sm==='tone'){if(!tch.length)return;const out=ctx.createImageData(W,H),o=out.data,d=src.data,ink=screens().filter(g=>hi<0||g.i===hi).map(g=>({a:tch[g.i],L:g.c.map(lin)})),Wl=toneW.map(lin);
+  for(let p=0,i=0;p<W*H;p++,i+=4){if(d[i+3]<128)continue;let R=Wl[0],G=Wl[1],B=Wl[2];for(const k of ink){const v=k.a[p];if(!v)continue;const t=v/255;R+=t*(k.L[0]-Wl[0]);G+=t*(k.L[1]-Wl[1]);B+=t*(k.L[2]-Wl[2])}
+   o[i]=GAM[Math.max(0,Math.min(4095,R*4095|0))];o[i+1]=GAM[Math.max(0,Math.min(4095,G*4095|0))];o[i+2]=GAM[Math.max(0,Math.min(4095,B*4095|0))];o[i+3]=255}ctx.putImageData(out,0,0);return}
+ if(sm==='cmyk'){if(!ch.length)return;const out=ctx.createImageData(W,H),o=out.data,d=src.data,ik=inks().map(c=>c.map(v=>1-v/255)),on=[0,1,2,3,4,5].filter(j=>show[j]);
+  for(let p=0,i=0;p<W*H;p++,i+=4){if(d[i+3]<128)continue;let R=1,G=1,B=1;for(const j of on){const v=ch[j][p];if(!v)continue;const t=v/255,q=ik[j];R*=1-t*q[0];G*=1-t*q[1];B*=1-t*q[2]}
+   o[i]=R*255;o[i+1]=G*255;o[i+2]=B*255;o[i+3]=255}ctx.putImageData(out,0,0);return}
+ const out=ctx.createImageData(W,H),o=out.data,cols=gOf.map(g=>groups[g].c);
+ for(let p=0,i=0;p<W*H;p++,i+=4){const l=lb[p];if(l===255)continue;let c=cols[l];
+  if(hi>=0&&gOf[l]!==hi){o[i]=o[i+1]=o[i+2]=225;o[i+3]=255;continue}o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2];o[i+3]=255}ctx.putImageData(out,0,0)}
+
+function renderPal(){const all=alive(),tot=all.reduce((s,g)=>s+g.n,0)||1,ord=new Map(screens().map((g,j)=>[g.i,j+1]));
+ $('#pal').innerHTML=all.sort((a,b)=>b.n-a.n).map(g=>`<div class="row${hi===g.i?' on':''}" data-g="${g.i}">
+  <input type="checkbox" aria-label="Selecionar ${hex(g.c)}" ${sel.has(g.i)?'checked':''}>
+  <label class="sw" style="background:${hex(g.c)}" title="Trocar cor"><input type="color" value="${hex(g.c)}" aria-label="Trocar cor"></label>
+  <span class="hex">${hex(g.c).toUpperCase()}</span><span class="bar"><i style="width:${(sm==='tone'?tAvg[g.i]||0:g.n/tot)*100}%"></i></span><span class="pct">${pct(sm==='tone'?tAvg[g.i]||0:g.n/tot)}</span>
+  <button class="fab" aria-pressed="${g.fab}">Tecido</button><span class="ord">${g.fab?'—':'Tela '+ord.get(g.i)}</span></div>`).join('');
+ const sc=screens().length,fb=all.filter(g=>g.fab);$('#nTelas').textContent=sc;
+ $('#fabInfo').textContent=fb.length?`Fundo do tecido: ${fb.map(g=>hex(g.c).toUpperCase()).join(', ')} (não vira tela)`:'Nenhuma cor marcada como tecido.';
+ $('#merge').disabled=sel.size<2;$('#undo').disabled=!hist.length}
+
+function renderFilms(){const fm=document.querySelector('input[name=fm]:checked').value,tw=Math.min(300,W),th=Math.max(1,Math.round(H*tw/W)),ls=(sm==='cmyk'&&!ch.length)?[]:layers(),ht=useHt(),P=ht?htP():null;
+ const box=$('#films');box.innerHTML='';ls.forEach(L=>{const el=document.createElement('div');el.className='film'+(fm==='cor'?' cor':'');
+  el.innerHTML=`<h3><i style="background:${hex(L.c)}"></i>${esc(L.nm)}</h3><div class="muted">${esc(L.sub)}${ht?` · detalhe do centro em tamanho real, ângulo ${esc(L.ang())}°`:''}</div>`;
+  const c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d'),im=x.createImageData(tw,th),o=im.data;
+  if(ht)htFill(L,P,Math.max(0,Math.round(P.w/2-tw/2)),Math.max(0,Math.round(P.h/2-th/2)),tw,th,o,fm);
+  else for(let y=0;y<th;y++)for(let xx=0;xx<tw;xx++){const v=L.v(Math.floor(y*H/th)*W+Math.floor(xx*W/tw)),i=(y*tw+xx)*4;
+   if(fm==='film'){o[i]=o[i+1]=o[i+2]=255-v;o[i+3]=255}else{o[i]=L.c[0];o[i+1]=L.c[1];o[i+2]=L.c[2];o[i+3]=v}}
+  x.putImageData(im,0,0);el.append(c);const b=document.createElement('button');b.textContent='Baixar PNG';b.disabled=!dl;
+  b.onclick=()=>{setSt(`Gerando ${L.nm}…`);setTimeout(()=>filmBlob(L).then(bl=>save(`${name} - ${fname(L.f)}.png`,bl)),20)};el.append(b);box.append(el)});
+ $('#zip').disabled=!dl||!ls.length;$('#prev').disabled=!dl}
+
+function renderAll(){if(sm==='tone')computeTone();renderView();if(sm==='cmyk')renderChs();else renderPal();renderFilms()}
+
+function filmBlob(L){const fm=document.querySelector('input[name=fm]:checked').value,reg=$('#regm').checked,ht=useHt(),P=ht?htP():null,OW=ht?P.w:W,OH=ht?P.h:H;
+ if(OW*OH>MAXPX){setSt('Arquivo grande demais para o navegador: reduza a resolução de saída ou a largura.');return Promise.resolve(null)}
+ const pad=reg?Math.round(Math.max(OW,OH)*.07):0;
+ const c=document.createElement('canvas');c.width=OW+pad*2;c.height=OH+pad*2;const x=c.getContext('2d');if(fm==='film'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
+ const im=x.createImageData(OW,OH),o=im.data;if(ht)htFill(L,P,0,0,OW,OH,o,fm);else for(let p=0,i=0;p<W*H;p++,i+=4){const v=L.v(p);
+  if(fm==='film'){o[i]=o[i+1]=o[i+2]=255-v;o[i+3]=255}else{o[i]=L.c[0];o[i+1]=L.c[1];o[i+2]=L.c[2];o[i+3]=v}}
+ x.putImageData(im,pad,pad);const g={c:L.c},num=L.nm;
+ if(reg){const r=pad*.22,lw=Math.max(2,pad*.025);x.strokeStyle='#000';x.lineWidth=lw;
+  for(const[cx,cy]of[[c.width/2,pad/2],[c.width/2,c.height-pad/2],[pad/2,c.height/2],[c.width-pad/2,c.height/2]]){x.beginPath();x.arc(cx,cy,r,0,7);x.moveTo(cx-r*1.6,cy);x.lineTo(cx+r*1.6,cy);x.moveTo(cx,cy-r*1.6);x.lineTo(cx,cy+r*1.6);x.stroke()}
+  x.fillStyle='#000';x.font=`600 ${Math.max(12,pad*.2)}px Inter,sans-serif`;x.fillText(`${name} · ${num} · ${hex(g.c).toUpperCase()}`,pad*.3,pad*.35)}
+ return new Promise(res=>c.toBlob(res,'image/png'))}
+
+async function save(fn,data){if(!dl||!data)return;try{await dl.save({filename:fn,data});setSt('Arquivo salvo: '+fn)}catch(e){setSt(e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar ('+(e&&e.code||'erro')+').')}}
+
+function snap(){hist.push(JSON.stringify({groups,gOf}));if(hist.length>40)hist.shift()}
+$('#pal').addEventListener('click',e=>{const row=e.target.closest('.row');if(!row)return;const g=+row.dataset.g;
+ if(e.target.type==='checkbox'){e.target.checked?sel.add(g):sel.delete(g);$('#merge').disabled=sel.size<2;return}
+ if(e.target.closest('.sw'))return;
+ if(e.target.classList.contains('fab')){snap();groups[g].fab=!groups[g].fab;renderAll();return}
+ hi=hi===g?-1:g;renderView();renderPal()});
+$('#pal').addEventListener('change',e=>{if(e.target.type!=='color')return;const g=+e.target.closest('.row').dataset.g;snap();groups[g].c=unhex(e.target.value);renderAll()});
+$('#merge').onclick=()=>{const ids=[...sel],tot=i=>gOf.reduce((s,gg,c)=>gg===i?s+cnt[c]:s,0),t=ids.sort((a,b)=>tot(b)-tot(a))[0];snap();
+ for(const g of ids)if(g!==t){gOf=gOf.map(x=>x===g?t:x);groups[g].dead=true}sel.clear();hi=-1;renderAll();setSt(`${ids.length} cores viraram uma só.`)};
+function undo(){if(!hist.length)return;const s=JSON.parse(hist.pop());groups=s.groups;gOf=s.gOf;sel.clear();hi=-1;renderAll();setSt('Desfeito.')}
+$('#undo').onclick=undo;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W)),y=Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H));
+ if(sm==='cmyk'){const p=y*W+x,d=src.data;if(pick>=0){const j=pick;setPick(-1);resetHint();setSpot(j,[d[p*4],d[p*4+1],d[p*4+2]]);setSt(`${chName(4+j)} agora é ${hex(spots[j].c).toUpperCase()}`);return}
+  if(ch.length)setSt('Neste ponto: '+ch.map((a,j)=>`${chName(j)} ${Math.round(a[p]/2.55)}%`).join(' · '));return}
+ if(!lb)return;if(sm==='tone'&&tch.length){const p=y*W+x;setSt('Neste ponto: '+screens().map((g,j)=>`Tela ${j+1} ${Math.round(tch[g.i][p]/2.55)}%`).join(' · '))}
+ if(mode!=='sep')return;const l=lb[y*W+x];
+ const g=l===255?-1:gOf[l];hi=hi===g?-1:g;renderView();renderPal();const row=document.querySelector(`.row[data-g="${g}"]`);if(row)row.scrollIntoView({block:'nearest',behavior:'smooth'})});
+const setMode=m=>{mode=m;$('#vSep').setAttribute('aria-pressed',m==='sep');$('#vOri').setAttribute('aria-pressed',m==='ori');if(src)renderView()};
+$('#vSep').onclick=()=>setMode('sep');$('#vOri').onclick=()=>setMode('ori');
+const lvl=['Desligada','Leve','Média','Forte'];
+$('#k').oninput=e=>{$('#kOut').textContent=e.target.value;process()};
+$('#cln').oninput=e=>{$('#clnOut').textContent=lvl[e.target.value];process()};
+$('#res').onchange=()=>{if(orig){scale();process()}};
+document.querySelectorAll('input[name=fm]').forEach(r=>r.onchange=renderFilms);
+async function loadFile(f){if(!f||!f.type.startsWith('image/')){setSt('Escolha um arquivo de imagem (PNG ou JPG).');return}
+ try{const bm=await createImageBitmap(f);setImage(bm,f.name)}catch(e){setSt('Não consegui abrir esta imagem.')}}
+$('#file').onchange=e=>loadFile(e.target.files[0]);
+const stg=$('#stage');stg.addEventListener('dragover',e=>{e.preventDefault();stg.classList.add('drag')});stg.addEventListener('dragleave',()=>stg.classList.remove('drag'));
+stg.addEventListener('drop',e=>{e.preventDefault();stg.classList.remove('drag');loadFile(e.dataTransfer.files[0])});
+$('#zip').onclick=async()=>{if(typeof JSZip==='undefined'){setSt('O compactador não carregou; baixe as telas uma a uma.');return}setSt('Montando o .zip…');
+ const z=new JSZip();for(const L of layers()){setSt(`Gerando ${L.nm}…`);await new Promise(r=>setTimeout(r,20));const b=await filmBlob(L);if(!b)return;z.file(`${name} - ${fname(L.f)}.png`,b)}
+ save(`${name} - fotolitos.zip`,await z.generateAsync({type:'blob'}))};
+$('#prev').onclick=()=>{const m=mode;mode='sep';const h=hi;hi=-1;renderView();cv.toBlob(b=>{save(`${name} - previa.png`,b);mode=m;hi=h;renderView()},'image/png')};
+
+function sample(){const c=document.createElement('canvas');c.width=1000;c.height=760;const x=c.getContext('2d');x.fillStyle='#fbfaf7';x.fillRect(0,0,1000,760);
+ const flower=(cx,cy,s,col)=>{x.fillStyle='#2f6b3a';x.strokeStyle='#1d2340';x.lineWidth=5;
+  x.beginPath();x.moveTo(cx,cy);x.quadraticCurveTo(cx+30*s,cy+160*s,cx-10*s,cy+300*s);x.lineWidth=12*s;x.strokeStyle='#2f6b3a';x.stroke();
+  for(const sd of[-1,1]){x.beginPath();x.ellipse(cx+sd*60*s,cy+180*s,70*s,26*s,sd*-.6,0,7);x.fill();x.lineWidth=4;x.strokeStyle='#1d2340';x.stroke()}
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;x.beginPath();x.ellipse(cx+Math.cos(a)*62*s,cy+Math.sin(a)*62*s,52*s,26*s,a,0,7);x.fillStyle=col;x.fill();x.lineWidth=4;x.strokeStyle='#1d2340';x.stroke()}
+  x.beginPath();x.arc(cx,cy,36*s,0,7);x.fillStyle='#f2b41b';x.fill();x.stroke()};
+ flower(260,250,1.1,'#d8382e');flower(700,300,1.25,'#e46aa0');flower(480,470,.8,'#d8382e');
+ x.fillStyle='#f2b41b';for(let i=0;i<14;i++){x.beginPath();x.arc(80+i*65,700+Math.sin(i)*12,9,0,7);x.fill()}return c}
+const SB='https://tljulnrllidfihtugsbu.supabase.co/rest/v1/receitas',SBK='sb_publishable_B2qPnWX5GsHoxNoGNpZwUw_egWsqE4p';
+const CF=['k','cln','res','wcm','gcr','til','mix','dpi','lpi','ang0','ang1','ang2','ang3','ang4','ang5','angT','rtype','rcyl','rzoom'],CB=['ko','ht','regm','rseam'];
+function getCfg(){const c={v:1,sm,fm:document.querySelector('input[name=fm]:checked').value,spots:spots.map(s=>({c:hex(s.c),name:s.name,tol:s.tol}))};CF.forEach(id=>c[id]=$('#'+id).value);CB.forEach(id=>c[id]=$('#'+id).checked);return c}
+function applyCfg(c){if(!c||typeof c!=='object')return;
+ CF.forEach(id=>{if(c[id]==null)return;const e=$('#'+id);e.value=String(c[id]);e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))});
+ CB.forEach(id=>{if(typeof c[id]==='boolean'){$('#'+id).checked=c[id]}});
+ const f=document.querySelector(`input[name=fm][value="${c.fm==='cor'?'cor':'film'}"]`);if(f)f.checked=true;
+ (Array.isArray(c.spots)?c.spots:[]).slice(0,2).forEach((s,j)=>{const el=spots[j].el;if(/^#[0-9a-f]{6}$/i.test(s.c)){const ci=el.querySelector('input[type=color]');ci.value=s.c;ci.dispatchEvent(new Event('input',{bubbles:true}))}
+  if(typeof s.name==='string'){const n=el.querySelector('.nm');n.value=s.name.slice(0,30);n.dispatchEvent(new Event('input',{bubbles:true}))}
+  if(+s.tol){const t=el.querySelector('.tol');t.value=+s.tol;t.dispatchEvent(new Event('input',{bubbles:true}))}});
+ setSM(['flat','tone','cmyk'].includes(c.sm)?c.sm:'flat');updSize();drawRap()}
+async function loadRec(){const box=$('#recList');box.textContent='Carregando…';
+ try{const r=await fetch(SB+'?select=id,nome,config,criado_em&order=criado_em.desc&limit=100',{headers:{apikey:SBK}});if(!r.ok)throw 0;const rows=await r.json();box.textContent='';
+  if(!rows.length){box.textContent='Nenhuma receita salva ainda.';return}
+  const md={flat:'Chapadas',tone:'Meio-tom',cmyk:'CMYK + 2'};
+  rows.forEach(row=>{const it=document.createElement('div');it.className='recItem';const t=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
+   b.textContent=row.nome;const c=row.config||{};s.textContent=`${md[c.sm]||'—'} · ${c.sm==='cmyk'?'6 canais':(c.k||'?')+' cores'} · ${new Date(row.criado_em).toLocaleDateString('pt-BR')}`;t.append(b,s);
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Aplicar';btn.onclick=()=>{applyCfg(c);$('#recMsg').textContent=`Receita “${row.nome}” aplicada.`};it.append(t,btn);box.append(it)})}
+ catch(e){box.textContent='Não foi possível carregar as receitas. As receitas funcionam no site publicado; confira a internet e tente de novo.'}}
+$('#recForm').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#recNome').value.trim(),msg=$('#recMsg');if(!nome){msg.textContent='Dê um nome à receita.';return}
+ $('#recSave').disabled=true;msg.textContent='Salvando…';
+ try{const r=await fetch(SB,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome,config:getCfg()})});if(!r.ok)throw 0;msg.textContent='Receita salva.';$('#recNome').value='';loadRec()}
+ catch(e){msg.textContent='Não foi possível salvar agora. Tente de novo em instantes.'}finally{$('#recSave').disabled=false}});
+$('#recRef').onclick=loadRec;loadRec();
+setImage(sample(),'exemplo flores');
+const webDl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+(async()=>{if(typeof window.claude==='undefined'||!window.claude.use)dl=webDl;else{try{dl=await window.claude.use('downloads')}catch(e){dl=null}}
+ $('#dlNote').textContent=dl?'':'Os downloads não estão disponíveis nesta visualização.';renderFilms()})();
+}
+</script>
+</body>
+</html>
