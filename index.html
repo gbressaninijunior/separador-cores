@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://tljulnrllidfihtugsbu.supabase.co; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Separador de cores têxtil</title>
 <meta name="claude:search" content="Ferramenta para separar as cores de um desenho para estamparia têxtil e serigrafia. A pessoa carrega uma imagem, escolhe quantas cores quer, junta ou corrige cores, marca a cor do tecido e baixa um fotolito em PNG para cada tela. Visual de mesa de luz com faixa azul índigo e destaque laranja. Tem um modo de meio-tom com as cores predominantes e um modo CMYK mais duas cores especiais para estamparia rotativa, com canais em tons de cinza. Também conhecido como separação de cores, quantização de cores ou gerador de fotolitos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -466,7 +468,7 @@ const SB='https://tljulnrllidfihtugsbu.supabase.co/rest/v1/receitas',SBK='sb_pub
 const CF=['k','cln','res','wcm','gcr','til','mix','dpi','lpi','ang0','ang1','ang2','ang3','ang4','ang5','angT','rtype','rcyl','rzoom'],CB=['ko','ht','regm','rseam'];
 function getCfg(){const c={v:1,sm,fm:document.querySelector('input[name=fm]:checked').value,spots:spots.map(s=>({c:hex(s.c),name:s.name,tol:s.tol}))};CF.forEach(id=>c[id]=$('#'+id).value);CB.forEach(id=>c[id]=$('#'+id).checked);return c}
 function applyCfg(c){if(!c||typeof c!=='object')return;
- CF.forEach(id=>{if(c[id]==null)return;const e=$('#'+id);e.value=String(c[id]);e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))});
+ CF.forEach(id=>{if(c[id]==null)return;const e=$('#'+id);let v=String(c[id]).slice(0,20);if(e.tagName==='SELECT'){if(![...e.options].some(o=>o.value===v))return}else{let n=parseFloat(v);if(!isFinite(n))return;const mn=e.min!==''?+e.min:-360,mx=e.max!==''?+e.max:360;v=String(Math.min(mx,Math.max(mn,n)))}e.value=v;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))});
  CB.forEach(id=>{if(typeof c[id]==='boolean'){$('#'+id).checked=c[id]}});
  const f=document.querySelector(`input[name=fm][value="${c.fm==='cor'?'cor':'film'}"]`);if(f)f.checked=true;
  (Array.isArray(c.spots)?c.spots:[]).slice(0,2).forEach((s,j)=>{const el=spots[j].el;if(/^#[0-9a-f]{6}$/i.test(s.c)){const ci=el.querySelector('input[type=color]');ci.value=s.c;ci.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -483,8 +485,8 @@ async function loadRec(){const box=$('#recList');box.textContent='Carregando…'
  catch(e){box.textContent='Não foi possível carregar as receitas. As receitas funcionam no site publicado; confira a internet e tente de novo.'}}
 $('#recForm').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#recNome').value.trim(),msg=$('#recMsg');if(!nome){msg.textContent='Dê um nome à receita.';return}
  $('#recSave').disabled=true;msg.textContent='Salvando…';
- try{const r=await fetch(SB,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome,config:getCfg()})});if(!r.ok)throw 0;msg.textContent='Receita salva.';$('#recNome').value='';loadRec()}
- catch(e){msg.textContent='Não foi possível salvar agora. Tente de novo em instantes.'}finally{$('#recSave').disabled=false}});
+ try{const r=await fetch(SB,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome,config:getCfg()})});if(!r.ok)throw r.status;msg.textContent='Receita salva.';$('#recNome').value='';loadRec()}
+ catch(e){msg.textContent=e===400?'Não foi possível salvar: limite de envios atingido. Tente de novo em 1 minuto.':'Não foi possível salvar agora. Tente de novo em instantes.'}finally{$('#recSave').disabled=false}});
 $('#recRef').onclick=loadRec;loadRec();
 setImage(sample(),'exemplo flores');
 const webDl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
