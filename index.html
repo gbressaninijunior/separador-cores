@@ -65,6 +65,7 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
 .file{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 #status{min-height:1.4em}
+@media(min-width:861px){.stage{position:sticky;top:16px}}
 .seg2{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .seg2 button{border:0;border-radius:0;font-size:14px;padding:0 8px}
 .seg2 button[aria-pressed=true]{background:var(--indigo);color:#fff}
@@ -84,9 +85,9 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
   <div class="hint" id="hint">Clique numa cor do desenho para destacá-la · arraste uma imagem para cá</div>
  </div>
  <div class="panel">
+  <div class="seg2" role="group" aria-label="Modo de separação"><button id="mFlat" aria-pressed="true">Chapadas</button><button id="mTone" aria-pressed="false">Meio-tom</button><button id="mCmyk" aria-pressed="false">CMYK + 2</button></div>
   <div class="big"><b id="nTelas">0</b><span>telas de impressão</span></div>
   <div class="muted" id="fabInfo"></div>
-  <div class="seg2" role="group" aria-label="Modo de separação"><button id="mFlat" aria-pressed="true">Chapadas</button><button id="mTone" aria-pressed="false">Meio-tom</button><button id="mCmyk" aria-pressed="false">CMYK + 2</button></div>
   <label class="btn pri file" style="background:var(--accent);color:#fff;border-color:var(--accent)">Abrir desenho (PNG, JPG)<input type="file" id="file" accept="image/*"></label>
   <div class="sub" id="flatCtl">
   <div class="f"><label for="k">Número de cores <output id="kOut">6</output></label><input type="range" id="k" min="2" max="14" value="6"></div>
@@ -124,24 +125,6 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 @media(max-width:640px){.row{grid-template-columns:28px 48px minmax(0,1fr) auto;row-gap:6px}.bar{grid-column:2/4}.pct{grid-column:4}.ord{grid-column:3}.fab{grid-column:4;grid-row:1}}
 </style>
-<style>
-.rec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
-.recForm{display:grid;gap:10px;background:var(--card);border-radius:14px;padding:16px}
-.recList{display:grid;gap:8px;max-height:320px;overflow:auto}
-.recItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
-.recItem b{display:block;overflow-wrap:anywhere}.recItem span{font-size:13px;color:var(--soft)}
-@media(max-width:760px){.rec{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="band" style="padding-top:0" id="recSec"><div class="wrap">
- <h2>Receitas salvas</h2>
- <p class="muted">Guarde os ajustes desta separação (modo, cores, tintas especiais, GCR, limite, retícula e rapport) para aplicar em outro desenho. O desenho em si não é salvo.</p>
- <div class="rec">
-  <form class="recForm" id="recForm"><label for="recNome" style="font-weight:600">Nome da receita</label><input class="nm" id="recNome" maxlength="60" placeholder="Ex.: Floral rotativa 6 cores" required><button class="pri" type="submit" id="recSave">Salvar receita</button><div class="muted" id="recMsg" role="status"></div></form>
-  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Receitas da equipe</b><button type="button" id="recRef">Atualizar lista</button></div><div class="recList" id="recList" style="margin-top:10px"></div></div>
- </div>
- <p class="muted" style="margin-top:12px">Qualquer pessoa com o endereço do site vê e salva receitas; ninguém consegue apagar ou alterar as dos outros.</p>
-</div></section>
-
 <section class="band" style="padding-top:0" id="chSec" hidden><div class="wrap">
  <h2>Canais de impressão</h2>
  <p class="muted">Desmarque um canal para ver a estampa sem ele. Clique no desenho para ler quanto de cada tinta cai naquele ponto.</p>
@@ -157,6 +140,7 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
 
 <style>
 .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:16px}
+@media(max-width:600px){.films{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.film{padding:8px}.film h3{font-size:16px}}
 .film{background:var(--card);border-radius:14px;padding:12px;display:grid;gap:8px}
 .film canvas{width:100%;height:auto;background:#fff;border-radius:6px;border:1px solid var(--line)}
 .film.cor canvas{background-color:#eee;background-image:linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%);background-size:14px 14px;background-position:0 0,7px 7px}
@@ -170,7 +154,7 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
 .htg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.htg label{display:grid;gap:4px;font-weight:600;font-size:14px}.htg label[hidden],.f[hidden]{display:none}
 .rbox{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
 .rbox canvas{display:block;width:100%;height:clamp(300px,55vh,560px)}
-.ropts{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:12px}.ropts>label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.ropts{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:12px}.ropts>label{display:grid;gap:4px;font-weight:600;font-size:14px}.ropts>label.chk{display:flex;align-items:center;gap:8px}
 .ropts select,.ropts .nm{width:auto;min-width:150px}
 #rinfo{margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--card);font-weight:500}
 #rinfo.bad{box-shadow:inset 4px 0 0 var(--accent)}#rinfo.ok{box-shadow:inset 4px 0 0 #2f8a4a}
@@ -216,6 +200,24 @@ footer{color:var(--soft);font-size:14px}
  </div>
  <div class="rbox"><canvas id="rap" aria-label="Prévia do rapport"></canvas></div>
  <div id="rinfo"></div>
+</div></section>
+
+<style>
+.rec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.recForm{display:grid;gap:10px;background:var(--card);border-radius:14px;padding:16px}
+.recList{display:grid;gap:8px;max-height:320px;overflow:auto}
+.recItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.recItem b{display:block;overflow-wrap:anywhere}.recItem span{font-size:13px;color:var(--soft)}
+@media(max-width:760px){.rec{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0" id="recSec"><div class="wrap">
+ <h2>Receitas salvas</h2>
+ <p class="muted">Guarde os ajustes desta separação (modo, cores, tintas especiais, GCR, limite, retícula e rapport) para aplicar em outro desenho. O desenho em si não é salvo.</p>
+ <div class="rec">
+  <form class="recForm" id="recForm"><label for="recNome" style="font-weight:600">Nome da receita</label><input class="nm" id="recNome" maxlength="60" placeholder="Ex.: Floral rotativa 6 cores" required><button class="pri" type="submit" id="recSave">Salvar receita</button><div class="muted" id="recMsg" role="status"></div></form>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Receitas da equipe</b><button type="button" id="recRef">Atualizar lista</button></div><div class="recList" id="recList" style="margin-top:10px"></div></div>
+ </div>
+ <p class="muted" style="margin-top:12px">Qualquer pessoa com o endereço do site vê e salva receitas; ninguém consegue apagar ou alterar as dos outros.</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -287,8 +289,8 @@ function updSize(){if(!W)return;const wcm=Math.max(1,+$('#wcm').value||32),hcm=w
  $('#sizeInfo').textContent=`Altura: ${f(hcm)} cm · imagem de trabalho com ${Math.round(W/(wcm/2.54))} DPI`;
  const P=htP();$('#htInfo').textContent=`Arquivo final de cada tela: ${P.w}×${P.h} px a ${P.dpi} DPI · ${P.lpi} LPI · cada ponto ocupa ${f(P.cell)} px`+(P.w*P.h>MAXPX?' — grande demais para o navegador: reduza a resolução ou a largura.':P.cell<4?' — pontos muito pequenos: aumente a resolução ou reduza a lineatura.':'');
  const cyl=+$('#rcyl').value||64,n=cyl/hcm,ri=$('#rinfo'),nr=Math.max(1,Math.round(n));
- if(Math.abs(n-nr)<.01){ri.className='ok';ri.textContent=`Fecha certinho: ${nr} repetição(ões) da altura de ${f(hcm)} cm por volta do cilindro de ${f(cyl)} cm.`}
- else{ri.className='bad';ri.textContent=`Não fecha: a altura de ${f(hcm)} cm cabe ${f(n)} vezes no cilindro de ${f(cyl)} cm. Para fechar com ${nr} repetição(ões), a estampa deveria ter ${f(cyl/nr)} cm de altura (largura de ${f(cyl/nr*W/H)} cm, mantendo a proporção).`}}
+ if(Math.abs(n-nr)<.01){ri.className='ok';ri.textContent=`Fecha certinho: ${nr} ${nr>1?'repetições':'repetição'} da altura de ${f(hcm)} cm por volta do cilindro de ${f(cyl)} cm.`}
+ else{ri.className='bad';ri.textContent=`Não fecha: a altura de ${f(hcm)} cm cabe ${f(n)} vezes no cilindro de ${f(cyl)} cm. Para fechar com ${nr} ${nr>1?'repetições':'repetição'}, a estampa deveria ter ${f(cyl/nr)} cm de altura (largura de ${f(cyl/nr*W/H)} cm, mantendo a proporção).`}}
 const rc=$('#rap'),rcx=rc.getContext('2d');
 function drawRap(){if(!W)return;let s=cv;if(mode!=='sep'||hi>=0){s=document.createElement('canvas');paint(s,s.getContext('2d'),'sep',-1)}
  const dpr=window.devicePixelRatio||1,cw=rc.clientWidth,chh=rc.clientHeight;if(!cw)return;rc.width=cw*dpr;rc.height=chh*dpr;rcx.setTransform(dpr,0,0,dpr,0,0);
@@ -386,7 +388,7 @@ function paint(cv,ctx,mode,hi){cv.width=W;cv.height=H;if(mode==='ori'){ctx.putIm
   if(hi>=0&&gOf[l]!==hi){o[i]=o[i+1]=o[i+2]=225;o[i+3]=255;continue}o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2];o[i+3]=255}ctx.putImageData(out,0,0)}
 
 function renderPal(){const all=alive(),tot=all.reduce((s,g)=>s+g.n,0)||1,ord=new Map(screens().map((g,j)=>[g.i,j+1]));
- $('#pal').innerHTML=all.sort((a,b)=>b.n-a.n).map(g=>`<div class="row${hi===g.i?' on':''}" data-g="${g.i}">
+ $('#pal').innerHTML=all.sort((a,b)=>(ord.get(a.i)||0)-(ord.get(b.i)||0)).map(g=>`<div class="row${hi===g.i?' on':''}" data-g="${g.i}">
   <input type="checkbox" aria-label="Selecionar ${hex(g.c)}" ${sel.has(g.i)?'checked':''}>
   <label class="sw" style="background:${hex(g.c)}" title="Trocar cor"><input type="color" value="${hex(g.c)}" aria-label="Trocar cor"></label>
   <span class="hex">${hex(g.c).toUpperCase()}</span><span class="bar"><i style="width:${(sm==='tone'?tAvg[g.i]||0:g.n/tot)*100}%"></i></span><span class="pct">${pct(sm==='tone'?tAvg[g.i]||0:g.n/tot)}</span>
